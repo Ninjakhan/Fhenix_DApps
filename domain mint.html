@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Fhenix Private Username</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.10.0/dist/ethers.umd.min.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#0b0b0f,#1a1f3a);
+  color: white;
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 40px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.connect-btn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background: white;
+  color: black;
+  cursor: pointer;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  margin-top: 120px;
+}
+
+.card {
+  background: rgba(255,255,255,0.05);
+  padding: 40px;
+  border-radius: 20px;
+  width: 400px;
+  text-align: center;
+}
+
+input {
+  width: 70%;
+  padding: 12px;
+  border-radius: 10px 0 0 10px;
+  border: none;
+}
+
+.suffix {
+  padding: 12px;
+  background: #111;
+  border-radius: 0 10px 10px 0;
+}
+
+.input-group {
+  display: flex;
+  margin-bottom: 20px;
+}
+
+.mint-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: #6c63ff;
+  color: white;
+  cursor: pointer;
+}
+
+.status {
+  margin-top: 15px;
+  font-size: 14px;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 150px;
+  font-size: 13px;
+}
+.footer a {
+  color: #9aa4ff;
+  text-decoration: none;
+}
+.footer a:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <div class="logo">Fhenix</div>
+  <button class="connect-btn" onclick="connect()">Connect Wallet</button>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h2>Claim Username</h2>
+    <p>Mint your private .fhenix username</p>
+
+    <div class="input-group">
+      <input id="name" placeholder="username" />
+      <div class="suffix">.fhenix</div>
+    </div>
+
+    <button class="mint-btn" onclick="mint()">
+      Mint for 0.001 Sepolia ETH
+    </button>
+
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<div class="footer">
+  Built by Mobin Omer · 
+  <a href="https://x.com/CryptoMobin11" target="_blank">
+    @CryptoMobin11
+  </a>
+</div>
+
+<script>
+const CONTRACT_ADDRESS = "0x5A5eE91cEE52E7BD02d5776a2219415d0Ca550A8";
+
+const ABI = [
+  "function mint(string memory _username) payable",
+  "function owners(string memory) view returns (address)",
+  "function hasMinted(address) view returns (bool)"
+];
+
+let signer;
+
+async function connect() {
+  if (!window.ethereum) {
+    alert("Install MetaMask");
+    return;
+  }
+
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  signer = await provider.getSigner();
+
+  const address = await signer.getAddress();
+
+  document.querySelector(".connect-btn").innerText =
+    address.slice(0,6) + "..." + address.slice(-4);
+
+  document.getElementById("status").innerText = "Wallet Connected";
+}
+
+async function mint() {
+
+  if (!signer) {
+    alert("Connect wallet first");
+    return;
+  }
+
+  const username = document.getElementById("name").value;
+
+  if (!username) {
+    alert("Enter username");
+    return;
+  }
+
+  const contract = new ethers.Contract(
+    CONTRACT_ADDRESS,
+    ABI,
+    signer
+  );
+
+  try {
+    document.getElementById("status").innerText = "Waiting for transaction...";
+
+    const tx = await contract.mint(username, {
+      value: ethers.parseEther("0.001")
+    });
+
+    await tx.wait();
+
+    document.getElementById("status").innerText = "Mint successful 🚀";
+
+  } catch (err) {
+    document.getElementById("status").innerText =
+      err.reason || "Transaction failed";
+  }
+}
+</script>
+
+</body>
+</html>
